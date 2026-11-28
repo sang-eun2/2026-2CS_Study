@@ -9,5 +9,6 @@ C 코드가 기계 수준에서 어떻게 표현·번역·실행되는지 배웁
 | [03_IntegerAssembly](./03_IntegerAssembly) | NASM 문법, 레지스터, 정수 산술·비트 연산 명령, C/C++에서 어셈블리 함수 호출 |
 | [04_LoopsArrays](./04_LoopsArrays) | 반복문의 어셈블리 패턴(jump-to-middle, guarded-do), 배열 인덱싱 |
 | [05_FloatSIMD](./05_FloatSIMD) | XMM 스칼라·SIMD 연산, 수평 합, 덧셈 순서와 반올림, ucomiss/ucomisd 비교와 NaN |
+| [06_ProceduresStack](./06_ProceduresStack) | 호출 규약(인자 위치), 피호출자 저장 레지스터와 재귀, 지역 변수 주소와 16바이트 정렬 |
 
 각 폴더의 `README.md`는 실습 안내(빌드 명령 포함), `NOTES.md`는 개념 정리입니다.
