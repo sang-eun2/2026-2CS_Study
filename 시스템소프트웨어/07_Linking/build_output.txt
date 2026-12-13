@@ -1,0 +1,82 @@
+
+===== 1. 오브젝트 파일의 심벌 (nm: T D B U, 소문자 = 지역) =====
+0000000000000000 D array
+0000000000000000 T main
+                 U sum
+--- sum.o
+0000000000000000 b calls
+0000000000000000 T sum
+--- readelf -s main.o (Ndx: 섹션 번호 / UND = 정의 없음)
+     3: 0000000000000000     8 OBJECT  GLOBAL DEFAULT    3 array
+     4: 0000000000000000    30 FUNC    GLOBAL DEFAULT    1 main
+     5: 0000000000000000     0 NOTYPE  GLOBAL DEFAULT  UND sum
+
+===== 2. 링크 오류 ①: 정의가 없다 (sum.o 빠뜨림) =====
+main.c:(.text+0x18): undefined reference to `sum'
+collect2: error: ld returned 1 exit status
+
+===== 3. 재배치: call의 거리 칸 (링크 전 0, 링크 후 sum - 다음 명령) =====
+  17:	e8 00 00 00 00       	call   1c <main+0x1c>
+000000000000000b R_X86_64_PC32     array-0x0000000000000004
+0000000000000018 R_X86_64_PLT32    sum-0x0000000000000004
+    1140:	e8 02 00 00 00       	call   1147 <sum>
+0000000000001147 T sum
+exit=3
+
+===== 4. 직접 호출(e8) vs 간접 호출(ff ..) - 함수 포인터 =====
+    114f:	e8 20 00 00 00       	call   1174 <sum>
+    1164:	ff d0                	call   *%rax
+
+===== 5. 정적 라이브러리 libsum.a (필요한 sum.o만 복사) =====
+sum.o
+max.o
+0000000000001147 T sum
+libsum in ldd: 0
+exit=3
+--- 순서를 바꾸면 (-lsum을 main.o 앞에)
+main.c:(.text+0x18): undefined reference to `sum'
+
+===== 6. 공유 라이브러리 libsum.so (실행할 때 연결) =====
+                 U sum
+cannot open shared object file
+	libsum.so => ./libsum.so
+exit=3
+--- sum@plt를 거치는 호출
+    1160:	e8 eb fe ff ff       	call   1050 <sum@plt>
+
+===== 7. PIE와 ASLR: 배치 주소 vs 실행 주소 =====
+  Type:                              DYN (Position-Independent Executable file)
+0000000000001179 T sum
+0x5df6b60d7179
+0x59a7dedd5179
+
+===== 8. static과 전역 심벌 (같은 이름이 두 파일에) =====
+0000000000000000 t f
+000000000000000f T from_a
+0000000000000000 d x
+--- b.o
+0000000000000000 T f
+                 U from_a
+000000000000000f T main
+0000000000000000 D x
+static 판 exit=33   (11 + 2 + 20)
+extern 판 exit=44   (22 + 2 + 20)
+/usr/bin/x86_64-linux-gnu-ld.bfd: b.o:(.data+0x0): multiple definition of `x'; a_global.o:(.data+0x0): first defined here
+
+===== 9. 헤더에 정의를 두면 / 선언만 두면 =====
+/usr/bin/x86_64-linux-gnu-ld.bfd: /tmp/ccXXXX.o:(.bss+0x0): multiple definition of `x'; /tmp/ccXXXX.o:(.bss+0x0): first defined here
+선언/정의 분리 exit=0
+
+===== 10. 초기값 없는 전역 변수: -fcommon vs -fno-common (GCC 10부터 기본) =====
+0000000000000004 C y
+-fcommon exit=0
+/usr/bin/x86_64-linux-gnu-ld.bfd: /tmp/ccXXXX.o:(.bss+0x0): multiple definition of `y'; /tmp/ccXXXX.o:(.bss+0x0): first defined here
+
+===== 11. .data와 .bss =====
+0000000000000020 B big
+0000000000000000 D x
+0000000000000000 B y
+0000000000000004 B z
+   text	   data	    bss	    dec	    hex	filename
+    128	      4	1048608	1048740	 1000a4	bss.o
+bss.o 파일 크기: 1520 bytes
